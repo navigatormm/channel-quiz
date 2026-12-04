@@ -92,7 +92,7 @@ export function resultBody(r, o) {
 <section class="section" style="padding-top:0"><div class="wrap"><div class="band-dark on-dark">
   <div class="band-dark-bg" aria-hidden="true"><img src="https://www.navigator.ca/assets/statband-chart.webp" alt="" width="2480" height="658" loading="lazy"></div>
   ${ROUTE}<h2>Get a Second Opinion on This Result</h2>
-  <p style="margin-top:1rem;max-width:62ch">The quiz works from your answers alone. It hasn't seen your website, your market or your numbers. Book a free 30-minute strategy call and we'll check this result against all three. If the quiz got it wrong, we'll tell you.</p>
+  <p style="margin-top:1rem;max-width:62ch">The quiz works from your answers alone. It hasn't seen your website, your market or your numbers. Book a free 15-minute strategy call and we'll check this result against all three. If the quiz got it wrong, we'll tell you.</p>
   <div class="ctas"><a class="btn btn--light" href="${escR(o.ctaUrl)}" target="_blank" rel="noopener">Book a free strategy call</a></div>
 </div></div></section>
 

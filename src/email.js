@@ -62,7 +62,7 @@ export function resultEmail(env, row, r) {
     '',
     `Your full result, with a 90-day plan and what to watch out for: ${url}`,
     '',
-    'The quiz works from your answers alone. If you want a second opinion that looks at your website, your market and your numbers, book a free 30-minute strategy call:',
+    'The quiz works from your answers alone. If you want a second opinion that looks at your website, your market and your numbers, book a free 15-minute strategy call:',
     env.CTA_URL,
     '',
     'Here\'s to your success!',
@@ -77,7 +77,7 @@ export function resultEmail(env, row, r) {
 <table role="presentation" style="border-collapse:collapse;margin:12px 0 16px">${r.ranked.map(k => `<tr><td style="padding:4px 14px 4px 0">${esc(CHANNELS[k].name)}</td><td style="padding:4px 0;font-weight:700">${r.fit[k]}%</td><td style="padding:4px 0 4px 10px;color:#5f5e5b">${fitLabel(r.fit[k])}</td></tr>`).join('')}</table>
 <p><a href="${esc(url)}" style="display:inline-block;background:#0A0A0A;color:#EFEEE8;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:999px">See your full result</a></p>
 <p>Your result page has a 90-day plan for ${esc(CHANNELS[r.top].name.toLowerCase())} and the trade-offs to watch for.</p>
-<p>The quiz works from your answers alone. If you'd like a second opinion that looks at your website, your market and your numbers, <a href="${esc(env.CTA_URL)}" style="color:#0A0A0A">book a free 30-minute strategy call</a>.</p>
+<p>The quiz works from your answers alone. If you'd like a second opinion that looks at your website, your market and your numbers, <a href="${esc(env.CTA_URL)}" style="color:#0A0A0A">book a free 15-minute strategy call</a>.</p>
 <p>Here's to your success!<br>The Team at Navigator</p>
 <p style="font-size:12px;color:#5f5e5b">Navigator Multimedia, 460 Doyle Ave #201, Kelowna, BC V1Y 0C2, 250-862-9868. You're getting this because you asked for your quiz result at channel.navigator.ca and agreed to hear from us by email. Reply "unsubscribe" and we won't email you again.</p>
 </div>`;

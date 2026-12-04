@@ -12,8 +12,8 @@ keep_vars = true
 
 [vars]
 PUBLIC_ORIGIN = "https://channel.navigator.ca"
-# Strategy-call booking page (HighLevel calendar).
-CTA_URL = "https://api.leadconnectorhq.com/widget/bookings/website-strat"
+# Strategy-call booking page: GHL calendar "Marketing Quiz Results Call" (15 minutes, Jessey).
+CTA_URL = "https://api.leadconnectorhq.com/widget/bookings/nav-quiz-results"
 # Postmark (secret POSTMARK_TOKEN). navigator.ca is a verified Postmark domain, so any @navigator.ca sender works.
 # NOTIFY_TO gets the lead alert (comma-separate several). SEND_RESULT_EMAIL = "off" stops the email to the quiz taker.
 NOTIFY_TO = "jessey@navigator.ca"
