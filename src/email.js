@@ -124,8 +124,20 @@ ${paras.map(p => typeof p === 'string' ? `<p style="${P}">${esc(p)}</p>` : `<p s
   return { subject: '3 insights from your quiz answers', text, html };
 }
 
+// Plain-text record of the emails a lead was sent, saved on the GHL contact ("Funnel Email Sent" field).
+export function funnelEmailLog(entries, now = new Date()) {
+  const when = now.toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+  const parts = entries.filter(Boolean).map(e => {
+    if (e.error) return `${e.label}: NOT SENT (${e.error})`;
+    const head = [`${e.label}, sent ${when}`, `From: ${e.from}`, `Subject: ${e.subject}`];
+    return e.text ? [...head, '', e.text].join('\n') : head.join('\n');
+  });
+  return parts.length ? parts.join('\n\n----------\n\n') : 'No email was sent to this lead by the funnel.';
+}
+
 export async function notify(env, row, r, answers, fetchImpl = fetch) {
   const errors = [];
+  const sentLog = []; // what the lead was emailed, for the GHL contact record
   const to = team(env);
   const from = env.NOTIFY_FROM || 'quiz@navigator.ca';
   if (env.POSTMARK_TOKEN) {
@@ -136,26 +148,32 @@ export async function notify(env, row, r, answers, fetchImpl = fetch) {
     }
     if (env.SEND_RESULT_EMAIL !== 'off') {
       const { subject, text, html } = resultEmail(env, row, r);
-      try { await postmark(env, fetchImpl, { From: `Navigator Multimedia <${from}>`, To: row.email, ReplyTo: to[0] || from, Subject: subject, TextBody: text, HtmlBody: html, Tag: 'quiz-result' }); }
-      catch (e) { errors.push('result email: ' + e.message); }
+      try {
+        await postmark(env, fetchImpl, { From: `Navigator Multimedia <${from}>`, To: row.email, ReplyTo: to[0] || from, Subject: subject, TextBody: text, HtmlBody: html, Tag: 'quiz-result' });
+        sentLog.push({ label: 'Result email', from: `Navigator Multimedia <${from}>`, subject });
+      } catch (e) { errors.push('result email: ' + e.message); sentLog.push({ label: 'Result email', error: e.message }); }
     }
+  }
+  // Jessey's follow-up goes before the webhook so GHL gets a record of it.
+  if (env.POSTMARK_TOKEN && env.FOLLOWUP_EMAIL !== 'off') {
+    const { subject, text, html } = followupEmail(env, row, r);
+    const replyTo = env.FOLLOWUP_REPLY_TO || 'jessey@navigator.ca';
+    const fFrom = env.FOLLOWUP_FROM || 'Jessey Raybould <jessey@navigator.ca>';
+    try {
+      await postmark(env, fetchImpl, { From: fFrom, To: row.email, ReplyTo: replyTo, Bcc: env.FOLLOWUP_BCC ?? replyTo, Subject: subject, TextBody: text, HtmlBody: html, Tag: 'followup-quiz' });
+      sentLog.push({ label: 'Follow-up from Jessey', from: fFrom, subject, text });
+    } catch (e) { errors.push('followup: ' + e.message); sentLog.push({ label: 'Follow-up from Jessey', error: e.message }); }
   }
   if (env.NOTIFY_WEBHOOK) {
     const payload = {
       source: 'channel-quiz', id: row.id, url: urlFor(env, row.id), name: row.name, email: row.email, phone: row.phone, website: row.website,
       personal: !!row.personal, marketing_consent: true, result: r.top, second: r.second, fit: r.fit, flags: r.flags, hot: r.hot, answers,
-      utm: JSON.parse(row.utm || '{}'), insight: quizInsight(r),
+      utm: JSON.parse(row.utm || '{}'), insight: quizInsight(r), funnelEmail: funnelEmailLog(sentLog),
     };
     try {
       const res = await fetchImpl(env.NOTIFY_WEBHOOK, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
       if (!res.ok) errors.push('webhook: HTTP ' + res.status);
     } catch (e) { errors.push('webhook: ' + e.message); }
-  }
-  if (env.POSTMARK_TOKEN && env.FOLLOWUP_EMAIL !== 'off') {
-    const { subject, text, html } = followupEmail(env, row, r);
-    const replyTo = env.FOLLOWUP_REPLY_TO || 'jessey@navigator.ca';
-    try { await postmark(env, fetchImpl, { From: env.FOLLOWUP_FROM || 'Jessey Raybould <jessey@navigator.ca>', To: row.email, ReplyTo: replyTo, Bcc: env.FOLLOWUP_BCC ?? replyTo, Subject: subject, TextBody: text, HtmlBody: html, Tag: 'followup-quiz' }); }
-    catch (e) { errors.push('followup: ' + e.message); }
   }
   return errors;
 }
