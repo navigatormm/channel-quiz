@@ -14,6 +14,10 @@ CTA_URL = "https://api.leadconnectorhq.com/widget/bookings/website-strat"
 # NOTIFY_TO gets the lead alert (comma-separate several). SEND_RESULT_EMAIL = "off" stops the email to the quiz taker.
 NOTIFY_TO = "jessey@navigator.ca"
 NOTIFY_FROM = "quiz@navigator.ca"
+# Jessey's follow-up email to each quiz taker (followupEmail in src/email.js). FOLLOWUP_EMAIL = "off" stops it.
+FOLLOWUP_FROM = "Jessey Raybould <jessey@navigator.ca>"
+FOLLOWUP_REPLY_TO = "jessey@navigator.ca"
+BOOKING_URL = "https://calendar.app.google/LTHnFQcPh6maLBR8A"
 # Meta Pixel "Navigator MM" (same pixel as redesign.navigator.ca). Set to "" to switch it off.
 META_PIXEL_ID = "1495860834011066"
 

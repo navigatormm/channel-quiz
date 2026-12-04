@@ -95,6 +95,35 @@ export function quizInsight(r) {
   return `Based on your answers, ${MID[r.top]} is your strongest fit. ${reason || 'Your answers about who you sell to, what you sell and how soon you need customers all point there.'}`;
 }
 
+// Jessey's personal follow-up: "we found 3 actionable insights, here's the biggest one, let's book 15 minutes".
+// Insight #1 is quizInsight(); #2 and #3 are found by hand before the call. Sent from jessey@navigator.ca,
+// Reply-To and Bcc Jessey. FOLLOWUP_EMAIL = "off" stops it.
+export function followupEmail(env, row, r) {
+  const first = String(row.name || '').trim().split(/\s+/)[0];
+  const hi = first ? `Hi ${first},` : 'Hi there,';
+  const booking = env.BOOKING_URL || 'https://calendar.app.google/LTHnFQcPh6maLBR8A';
+  const insight = quizInsight(r);
+  const paras = [
+    'Thanks for taking our quiz. We went through your answers and found 3 actionable insights.',
+    'Here\'s the biggest one:',
+    { strong: insight },
+    'I have two more I\'d love to walk you through. Let\'s jump on a quick 15-minute call and I\'ll show you both, plus what I\'d tackle first.',
+  ];
+  const sig = ['Jessey Raybould, Digital Solutions Advisor', 'Navigator Multimedia · 250-862-9868 · navigator.ca', '#201 - 460 Doyle Ave, Kelowna, BC V1Y 0C2'];
+  const why = 'You\'re receiving this because you took the quiz at channel.navigator.ca and agreed to hear from us by email. Not interested? Reply "unsubscribe" and we won\'t email you again.';
+  const text = [hi, '', ...paras.flatMap(p => [typeof p === 'string' ? p : p.strong, '']), `Book 15 minutes with me: ${booking}`, '', 'Jessey', '', ...sig, '', why].join('\n');
+  const P = 'margin:0 0 16px 0;';
+  const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1C2E3A;max-width:560px">
+<p style="${P}">${esc(hi)}</p>
+${paras.map(p => typeof p === 'string' ? `<p style="${P}">${esc(p)}</p>` : `<p style="${P}"><strong>${esc(p.strong)}</strong></p>`).join('\n')}
+<p style="${P}"><a href="${esc(booking)}" style="color:#4F90C6;font-weight:bold">Book 15 minutes with me</a></p>
+<p style="${P}">Jessey</p>
+<p style="${P}font-size:13px;color:#55636E">${sig.map(esc).join('<br>')}</p>
+<p style="margin:0;font-size:12px;color:#8A949B">${esc(why)}</p>
+</div>`;
+  return { subject: '3 insights from your quiz answers', text, html };
+}
+
 export async function notify(env, row, r, answers, fetchImpl = fetch) {
   const errors = [];
   const to = team(env);
@@ -121,6 +150,12 @@ export async function notify(env, row, r, answers, fetchImpl = fetch) {
       const res = await fetchImpl(env.NOTIFY_WEBHOOK, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
       if (!res.ok) errors.push('webhook: HTTP ' + res.status);
     } catch (e) { errors.push('webhook: ' + e.message); }
+  }
+  if (env.POSTMARK_TOKEN && env.FOLLOWUP_EMAIL !== 'off') {
+    const { subject, text, html } = followupEmail(env, row, r);
+    const replyTo = env.FOLLOWUP_REPLY_TO || 'jessey@navigator.ca';
+    try { await postmark(env, fetchImpl, { From: env.FOLLOWUP_FROM || 'Jessey Raybould <jessey@navigator.ca>', To: row.email, ReplyTo: replyTo, Bcc: env.FOLLOWUP_BCC ?? replyTo, Subject: subject, TextBody: text, HtmlBody: html, Tag: 'followup-quiz' }); }
+    catch (e) { errors.push('followup: ' + e.message); }
   }
   return errors;
 }

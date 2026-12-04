@@ -35,13 +35,20 @@ test('submit stores, emails both people, redirects, and the result page fires Le
   assert.ok(!JSON.parse(row.result_json).why, 'wording not stored');
 
   const pm = sent.filter(s => s.url.includes('postmarkapp'));
-  assert.equal(pm.length, 2);
+  assert.equal(pm.length, 3);
   const alert = pm.find(s => s.body.To === 'jessey@navigator.ca').body;
+  const follow = pm.find(s => s.body.Tag === 'followup-quiz').body;
+  assert.equal(follow.From, 'Jessey Raybould <jessey@navigator.ca>');
+  assert.equal(follow.To, 'pat@acme.ca');
+  assert.equal(follow.ReplyTo, 'jessey@navigator.ca');
+  assert.equal(follow.Subject, '3 insights from your quiz answers');
+  assert.match(follow.TextBody, /^Hi Pat,[\s\S]*Here's the biggest one:\n\nYou mentioned your website rarely brings in calls/);
+  assert.ok(!/\u2014/.test(follow.TextBody + follow.HtmlBody));
   assert.match(alert.Subject, /^Hot lead: acme\.ca \(Google Ads\)$/);
   assert.equal(alert.ReplyTo, 'pat@acme.ca');
   assert.match(alert.TextBody, /Phone: \(250\) 555-0142/);
   assert.match(alert.TextBody, /Roughly how many Google reviews does your business have\? More than 50/);
-  const mine = pm.find(s => s.body.To === 'pat@acme.ca').body;
+  const mine = pm.find(s => s.body.To === 'pat@acme.ca' && s.body.Tag !== 'followup-quiz').body;
   assert.match(mine.Subject, /Google Ads/);
   assert.match(mine.TextBody, /Here's to your success!\nThe Team at Navigator/);
   assert.ok(!/[—–]/.test(mine.TextBody + mine.HtmlBody + alert.TextBody));
