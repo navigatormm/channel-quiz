@@ -3,6 +3,10 @@ main = "src/index.js"
 compatibility_date = "2026-09-01"
 account_id = "76ff48d2021bc7bc75ea3246bc5743fc"
 workers_dev = true
+# Keep variables added in the Cloudflare dashboard when GitHub deploys this Worker.
+# (A deploy on 2026-12-04 removed a POSTMARK_TOKEN that had been saved as plain text.)
+# POSTMARK_TOKEN should still be saved as type "Secret".
+keep_vars = true
 
 # Custom domain is attached in the dashboard (Worker > Settings > Domains & Routes): channel.navigator.ca
 
