@@ -17,7 +17,8 @@ NOTIFY_FROM = "quiz@navigator.ca"
 # Jessey's follow-up email to each quiz taker (followupEmail in src/email.js). FOLLOWUP_EMAIL = "off" stops it.
 FOLLOWUP_FROM = "Jessey Raybould <jessey@navigator.ca>"
 FOLLOWUP_REPLY_TO = "jessey@navigator.ca"
-BOOKING_URL = "https://calendar.app.google/LTHnFQcPh6maLBR8A"
+# GHL calendar "Marketing Quiz Results Call" (15-minute duplicate of Website Strategy Call: Jessey, Zoom).
+BOOKING_URL = "https://api.leadconnectorhq.com/widget/bookings/nav-quiz-results"
 # Meta Pixel "Navigator MM" (same pixel as redesign.navigator.ca). Set to "" to switch it off.
 META_PIXEL_ID = "1495860834011066"
 
