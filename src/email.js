@@ -84,6 +84,17 @@ export function resultEmail(env, row, r) {
   return { subject: `Your quiz result: start with ${CHANNELS[r.top].name}`, text, html };
 }
 
+// One insight for the GHL follow-up email ("we found 3 actionable insights, here's the biggest one").
+// Built only from the person's own answers. A website that doesn't bring in enquiries outranks everything,
+// because every option sends people to that website. Otherwise: the winning option and its strongest reason.
+const MID = { google: 'Google Ads', meta: 'Facebook and Instagram ads', seo: 'SEO and AI search', local: 'local search (Google Maps and reviews)', outreach: 'direct outreach' };
+export function quizInsight(r) {
+  if (r.flags.includes('nosite')) return `You mentioned you don't have a website yet. Almost every way of getting customers sends people to one, so a simple site that makes it easy to call or enquire is the first thing to put in place, even before ${MID[r.top]}.`;
+  if (r.flags.includes('foundation')) return `You mentioned your website rarely brings in calls or enquiries. Your answers point to ${MID[r.top]} as your strongest fit, but that sends people to your website, so fixing the site first will make every dollar you spend there work harder.`;
+  const reason = (r.why?.[r.top] || [])[0];
+  return `Based on your answers, ${MID[r.top]} is your strongest fit. ${reason || 'Your answers about who you sell to, what you sell and how soon you need customers all point there.'}`;
+}
+
 export async function notify(env, row, r, answers, fetchImpl = fetch) {
   const errors = [];
   const to = team(env);
@@ -104,7 +115,7 @@ export async function notify(env, row, r, answers, fetchImpl = fetch) {
     const payload = {
       source: 'channel-quiz', id: row.id, url: urlFor(env, row.id), name: row.name, email: row.email, phone: row.phone, website: row.website,
       personal: !!row.personal, marketing_consent: true, result: r.top, second: r.second, fit: r.fit, flags: r.flags, hot: r.hot, answers,
-      utm: JSON.parse(row.utm || '{}'),
+      utm: JSON.parse(row.utm || '{}'), insight: quizInsight(r),
     };
     try {
       const res = await fetchImpl(env.NOTIFY_WEBHOOK, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
