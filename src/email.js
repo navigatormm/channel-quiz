@@ -103,8 +103,11 @@ export function followupEmail(env, row, r) {
   const hi = first ? `Hi ${first},` : 'Hi there,';
   const booking = env.BOOKING_URL || 'https://calendar.app.google/LTHnFQcPh6maLBR8A';
   const insight = quizInsight(r);
+  const site = String(row.website || '').trim();
   const paras = [
-    'Thanks for taking our quiz. We went through your answers and found 3 actionable insights.',
+    site
+      ? `Thanks for taking our quiz for ${site}. We went through your answers and found 3 actionable insights.`
+      : 'Thanks for taking our quiz. We went through your answers and found 3 actionable insights.',
     'Here\'s the biggest one:',
     { strong: insight },
     'I have two more I\'d love to walk you through. Let\'s jump on a quick 15-minute call and I\'ll show you both, plus what I\'d tackle first.',
@@ -121,7 +124,7 @@ ${paras.map(p => typeof p === 'string' ? `<p style="${P}">${esc(p)}</p>` : `<p s
 <p style="${P}font-size:13px;color:#55636E">${sig.map(esc).join('<br>')}</p>
 <p style="margin:0;font-size:12px;color:#8A949B">${esc(why)}</p>
 </div>`;
-  return { subject: '3 insights from your quiz answers', text, html };
+  return { subject: site ? `3 insights for ${site} from your quiz answers` : '3 insights from your quiz answers', text, html };
 }
 
 // Plain-text record of the emails a lead was sent, saved on the GHL contact ("Funnel Email Sent" field).

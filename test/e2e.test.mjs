@@ -41,7 +41,8 @@ test('submit stores, emails both people, redirects, and the result page fires Le
   assert.equal(follow.From, 'Jessey Raybould <jessey@navigator.ca>');
   assert.equal(follow.To, 'pat@acme.ca');
   assert.equal(follow.ReplyTo, 'jessey@navigator.ca');
-  assert.equal(follow.Subject, '3 insights from your quiz answers');
+  assert.equal(follow.Subject, '3 insights for acme.ca from your quiz answers');
+  assert.match(follow.TextBody, /Thanks for taking our quiz for acme\.ca\. We went through your answers/);
   assert.match(follow.TextBody, /^Hi Pat,[\s\S]*Here's the biggest one:\n\nYou mentioned your website rarely brings in calls/);
   assert.ok(!/\u2014/.test(follow.TextBody + follow.HtmlBody));
   assert.match(alert.Subject, /^Hot lead: acme\.ca \(Google Ads\)$/);
@@ -123,6 +124,6 @@ test('webhook carries a record of the emails the lead was sent', async () => {
   await worker.fetch(new Request('https://channel.navigator.ca/api/submit', { method: 'POST', body: form({ name: 'Pat', email: 'pat@acme.ca', phone: '(250) 555-0142', website: 'acme.ca', consent: 'yes', answers: JSON.stringify(answers), utm: '{}', ref: '', sid: 'x1' }) }), env, null, fakeFetch(sent));
   const hook = sent.find(s => s.url === 'https://hooks.example/ghl');
   assert.ok(hook, 'webhook posted');
-  assert.match(hook.body.funnelEmail, /Follow-up from Jessey, sent .* UTC\nFrom: Jessey Raybould <jessey@navigator.ca>\nSubject: 3 insights from your quiz answers\n\nHi Pat,/);
+  assert.match(hook.body.funnelEmail, /Follow-up from Jessey, sent .* UTC\nFrom: Jessey Raybould <jessey@navigator.ca>\nSubject: 3 insights for acme\.ca from your quiz answers\n\nHi Pat,/);
   assert.match(hook.body.funnelEmail, /Result email, sent/);
 });
