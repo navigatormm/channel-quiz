@@ -19,8 +19,11 @@ CTA_URL = "https://api.leadconnectorhq.com/widget/bookings/nav-quiz-results"
 NOTIFY_TO = "jessey@navigator.ca"
 NOTIFY_FROM = "quiz@navigator.ca"
 # Jessey's follow-up email to each quiz taker (followupEmail in src/email.js). FOLLOWUP_EMAIL = "off" stops it.
-FOLLOWUP_FROM = "Jessey Raybould <jessey@navigator.ca>"
-FOLLOWUP_REPLY_TO = "jessey@navigator.ca"
+# Quiz-taker email (result + follow-up) goes through HighLevel when the secret GHL_TOKEN is set (src/lib/ghl.js),
+# so it shows in the contact's GHL conversation; jesseyr@ has Outlook 2-way sync, so replies land there too.
+# LEAD_EMAIL_VIA = "postmark" forces the old path. Without GHL_TOKEN, or if GHL refuses a send, Postmark is used.
+FOLLOWUP_FROM = "Jessey Raybould <jesseyr@navigator.ca>"
+FOLLOWUP_REPLY_TO = "jesseyr@navigator.ca"
 # GHL calendar "Marketing Quiz Results Call" (15-minute duplicate of Website Strategy Call: Jessey, Zoom).
 BOOKING_URL = "https://api.leadconnectorhq.com/widget/bookings/nav-quiz-results"
 # Meta Pixel "Navigator MM" (same pixel as redesign.navigator.ca). Set to "" to switch it off.
@@ -37,3 +40,4 @@ enabled = true
 # Secrets (Worker > Settings > Variables and Secrets):
 #   POSTMARK_TOKEN (same server token as redesign-risk-audit), ADMIN_TOKEN (any long random string)
 #   NOTIFY_WEBHOOK optional (Zapier or HighLevel inbound webhook)
+#   GHL_TOKEN: HighLevel Private Integration token (Navigator Multimedia sub-account; scopes contacts.write, conversations/message.write)

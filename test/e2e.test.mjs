@@ -38,9 +38,9 @@ test('submit stores, emails both people, redirects, and the result page fires Le
   assert.equal(pm.length, 3);
   const alert = pm.find(s => s.body.To === 'jessey@navigator.ca').body;
   const follow = pm.find(s => s.body.Tag === 'followup-quiz').body;
-  assert.equal(follow.From, 'Jessey Raybould <jessey@navigator.ca>');
+  assert.equal(follow.From, 'Jessey Raybould <jesseyr@navigator.ca>');
   assert.equal(follow.To, 'pat@acme.ca');
-  assert.equal(follow.ReplyTo, 'jessey@navigator.ca');
+  assert.equal(follow.ReplyTo, 'jesseyr@navigator.ca');
   assert.equal(follow.Subject, '3 insights for acme.ca from your quiz answers');
   assert.match(follow.TextBody, /Thanks for taking our quiz for acme\.ca\. We went through your answers/);
   assert.match(follow.TextBody, /^Hi Pat,[\s\S]*Here's the biggest one:\n\nYou mentioned your website rarely brings in calls/);
@@ -124,6 +124,28 @@ test('webhook carries a record of the emails the lead was sent', async () => {
   await worker.fetch(new Request('https://channel.navigator.ca/api/submit', { method: 'POST', body: form({ name: 'Pat', email: 'pat@acme.ca', phone: '(250) 555-0142', website: 'acme.ca', consent: 'yes', answers: JSON.stringify(answers), utm: '{}', ref: '', sid: 'x1' }) }), env, null, fakeFetch(sent));
   const hook = sent.find(s => s.url === 'https://hooks.example/ghl');
   assert.ok(hook, 'webhook posted');
-  assert.match(hook.body.funnelEmail, /Follow-up from Jessey, sent .* UTC\nFrom: Jessey Raybould <jessey@navigator.ca>\nSubject: 3 insights for acme\.ca from your quiz answers\n\nHi Pat,/);
+  assert.match(hook.body.funnelEmail, /Follow-up from Jessey, sent .* UTC\nFrom: Jessey Raybould <jesseyr@navigator.ca>\nSubject: 3 insights for acme\.ca from your quiz answers\n\nHi Pat,/);
   assert.match(hook.body.funnelEmail, /Result email, sent/);
+});
+
+test('GHL: quiz-taker emails go to the GHL conversation from jesseyr@, team alert stays on Postmark', async () => {
+  const sent = [];
+  const ff = async (url, opts = {}) => {
+    const u = String(url);
+    sent.push({ url: u, body: opts.body ? JSON.parse(opts.body) : null });
+    const body = u.includes('/contacts/upsert') ? '{"contact":{"id":"c7"}}' : u.includes('/conversations/messages') ? '{"messageId":"m"}' : '{}';
+    return new Response(body, { status: 200, headers: { 'content-type': 'application/json' } });
+  };
+  const env = { ...ENV(), GHL_TOKEN: 'g', NOTIFY_WEBHOOK: 'https://hooks.example/ghl' };
+  await worker.fetch(new Request('https://channel.navigator.ca/api/submit', { method: 'POST', body: form({ name: 'Pat Lee', email: 'pat@acme.ca', phone: '(250) 555-0142', website: 'acme.ca', consent: 'yes', answers: JSON.stringify(answers), utm: '{}', ref: '', sid: 'g1' }) }), env, null, ff);
+  const pm = sent.filter(s => s.url.includes('postmarkapp'));
+  assert.equal(pm.length, 1, 'only the team alert goes through Postmark');
+  assert.equal(pm[0].body.To, 'jessey@navigator.ca');
+  const up = sent.find(s => s.url.includes('/contacts/upsert')).body;
+  assert.deepEqual([up.email, up.firstName, up.lastName], ['pat@acme.ca', 'Pat', 'Lee']);
+  const msgs = sent.filter(s => s.url.includes('/conversations/messages')).map(s => s.body);
+  assert.equal(msgs.length, 2, 'result + follow-up');
+  assert.ok(msgs.every(m => m.type === 'Email' && m.contactId === 'c7' && m.emailFrom === 'jesseyr@navigator.ca'));
+  const hook = sent.find(s => s.url === 'https://hooks.example/ghl');
+  assert.match(hook.body.funnelEmail, /From: jesseyr@navigator\.ca/);
 });
