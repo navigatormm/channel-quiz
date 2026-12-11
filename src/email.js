@@ -1,6 +1,7 @@
 import { CHANNELS, QUESTIONS, fitLabel } from './quiz.js';
 import { RESULT, FLAGS } from './content.js';
 import { esc } from './lib/util.js';
+import { ghlEnabled, upsertContact, sendEmail as ghlSendEmail, bareEmail } from './lib/ghl.js';
 
 // Postmark (navigator.ca is a verified sender domain on Navigator's Postmark account, same as redesign.navigator.ca).
 // Two messages per submission: the result to the person who took the quiz, and a lead alert to NOTIFY_TO with
@@ -143,28 +144,44 @@ export async function notify(env, row, r, answers, fetchImpl = fetch) {
   const sentLog = []; // what the lead was emailed, for the GHL contact record
   const to = team(env);
   const from = env.NOTIFY_FROM || 'quiz@navigator.ca';
+  const jFrom = env.FOLLOWUP_FROM || 'Jessey Raybould <jesseyr@navigator.ca>';
+  // With GHL_TOKEN set, the quiz taker's emails go through HighLevel so they show in the contact's conversation.
+  let contactId = null;
+  if (ghlEnabled(env) && row.email) {
+    try { contactId = await upsertContact(env, fetchImpl, { email: row.email, name: row.name, phone: row.phone, website: row.website }); }
+    catch (e) { errors.push('ghl contact: ' + e.message); }
+  }
+  // One lead-facing send: GHL first, Postmark if GHL is off or refuses. Returns the sender used.
+  const toLead = async ({ pmFrom, ghlFrom, replyTo, bcc, subject, text, html, tag }) => {
+    if (contactId) {
+      try { await ghlSendEmail(env, fetchImpl, { contactId, from: ghlFrom, subject, html, text }); return bareEmail(ghlFrom); }
+      catch (e) { errors.push(`${tag} via GHL: ` + e.message); if (!env.POSTMARK_TOKEN) throw e; }
+    }
+    if (!env.POSTMARK_TOKEN) return null;
+    await postmark(env, fetchImpl, { From: pmFrom, To: row.email, ReplyTo: replyTo, ...(bcc ? { Bcc: bcc } : {}), Subject: subject, TextBody: text, HtmlBody: html, Tag: tag });
+    return pmFrom;
+  };
   if (env.POSTMARK_TOKEN) {
     if (to.length) {
       const { subject, text } = leadAlert(env, row, r, answers);
       try { await postmark(env, fetchImpl, { From: `Channel Quiz <${from}>`, To: to.join(','), ReplyTo: row.email, Subject: subject, TextBody: text, Tag: 'quiz-lead-alert' }); }
       catch (e) { errors.push('lead alert: ' + e.message); }
     }
-    if (env.SEND_RESULT_EMAIL !== 'off') {
-      const { subject, text, html } = resultEmail(env, row, r);
-      try {
-        await postmark(env, fetchImpl, { From: `Navigator Multimedia <${from}>`, To: row.email, ReplyTo: to[0] || from, Subject: subject, TextBody: text, HtmlBody: html, Tag: 'quiz-result' });
-        sentLog.push({ label: 'Result email', from: `Navigator Multimedia <${from}>`, subject });
-      } catch (e) { errors.push('result email: ' + e.message); sentLog.push({ label: 'Result email', error: e.message }); }
-    }
+  }
+  if (env.SEND_RESULT_EMAIL !== 'off') {
+    const { subject, text, html } = resultEmail(env, row, r);
+    try {
+      const used = await toLead({ pmFrom: `Navigator Multimedia <${from}>`, ghlFrom: env.GHL_RESULT_FROM || jFrom, replyTo: bareEmail(jFrom), subject, text, html, tag: 'quiz-result' });
+      if (used) sentLog.push({ label: 'Result email', from: used, subject });
+    } catch (e) { errors.push('result email: ' + e.message); sentLog.push({ label: 'Result email', error: e.message }); }
   }
   // Jessey's follow-up goes before the webhook so GHL gets a record of it.
-  if (env.POSTMARK_TOKEN && env.FOLLOWUP_EMAIL !== 'off') {
+  if ((env.POSTMARK_TOKEN || contactId) && env.FOLLOWUP_EMAIL !== 'off') {
     const { subject, text, html } = followupEmail(env, row, r);
-    const replyTo = env.FOLLOWUP_REPLY_TO || 'jessey@navigator.ca';
-    const fFrom = env.FOLLOWUP_FROM || 'Jessey Raybould <jessey@navigator.ca>';
+    const replyTo = env.FOLLOWUP_REPLY_TO || 'jesseyr@navigator.ca';
     try {
-      await postmark(env, fetchImpl, { From: fFrom, To: row.email, ReplyTo: replyTo, Bcc: env.FOLLOWUP_BCC ?? replyTo, Subject: subject, TextBody: text, HtmlBody: html, Tag: 'followup-quiz' });
-      sentLog.push({ label: 'Follow-up from Jessey', from: fFrom, subject, text });
+      const used = await toLead({ pmFrom: jFrom, ghlFrom: jFrom, replyTo, bcc: env.FOLLOWUP_BCC ?? replyTo, subject, text, html, tag: 'followup-quiz' });
+      if (used) sentLog.push({ label: 'Follow-up from Jessey', from: used, subject, text });
     } catch (e) { errors.push('followup: ' + e.message); sentLog.push({ label: 'Follow-up from Jessey', error: e.message }); }
   }
   if (env.NOTIFY_WEBHOOK) {
