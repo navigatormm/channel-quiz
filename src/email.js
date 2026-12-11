@@ -23,6 +23,9 @@ async function postmark(env, fetchImpl, msg) {
 const team = env => String(env.NOTIFY_TO || '').split(',').map(x => x.trim()).filter(Boolean);
 const urlFor = (env, id) => `${env.PUBLIC_ORIGIN || 'https://channel.navigator.ca'}/r/${id}`;
 
+// Plain text to HTML that keeps line breaks, for GHL email bodies (which are always HTML).
+export const toHtml = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+
 // Text-only fields for the GHL webhook. alertText is the whole team alert, ready to drop into a workflow email
 // as {{inboundWebhookRequest.alertText}}; the others are the same pieces one by one.
 export function alertFields(env, row, r, answers) {
@@ -31,6 +34,7 @@ export function alertFields(env, row, r, answers) {
   return {
     alertSubject: subject,
     alertText: text,
+    alertHtml: toHtml(text),
     resultName: CHANNELS[r.top].name,
     fitText: r.ranked.map(k => `${CHANNELS[k].name}: ${r.fit[k]}%`).join('\n'),
     flagsText: r.flags.map(f => FLAGS[f][0]).join('; '),

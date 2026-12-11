@@ -166,5 +166,6 @@ test('webhook carries plain-text alert fields and the contact is assigned to Jes
   assert.match(h.alertText, /^Pat <pat@acme\.ca>/);
   assert.match(h.fitText, /Google Ads: \d+%/);
   assert.equal(h.utmText, 'utm_source: meta');
+  assert.ok(h.alertHtml.startsWith('Pat &lt;pat@acme.ca&gt;') && h.alertHtml.includes('<br>') && !h.alertHtml.includes('\n'));
   assert.ok(!JSON.stringify(h).includes('[object Object]'));
 });
