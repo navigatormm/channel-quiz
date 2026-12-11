@@ -149,3 +149,22 @@ test('GHL: quiz-taker emails go to the GHL conversation from jesseyr@, team aler
   const hook = sent.find(s => s.url === 'https://hooks.example/ghl');
   assert.match(hook.body.funnelEmail, /From: jesseyr@navigator\.ca/);
 });
+
+test('webhook carries plain-text alert fields and the contact is assigned to Jessey', async () => {
+  const sent = [];
+  const ff = async (url, opts = {}) => {
+    const u = String(url);
+    sent.push({ url: u, body: opts.body ? JSON.parse(opts.body) : null });
+    const body = u.includes('/contacts/upsert') ? '{"contact":{"id":"c8"}}' : '{}';
+    return new Response(body, { status: 200, headers: { 'content-type': 'application/json' } });
+  };
+  const env = { ...ENV(), GHL_TOKEN: 'g', GHL_ASSIGN_TO: 'jessey-id', NOTIFY_WEBHOOK: 'https://hooks.example/ghl' };
+  await worker.fetch(new Request('https://channel.navigator.ca/api/submit', { method: 'POST', body: form({ name: 'Pat', email: 'pat@acme.ca', phone: '(250) 555-0142', website: 'acme.ca', consent: 'yes', answers: JSON.stringify(answers), utm: JSON.stringify({ utm_source: 'meta' }), ref: '', sid: 'a1' }) }), env, null, ff);
+  assert.equal(sent.find(s => s.url.includes('/contacts/upsert')).body.assignedTo, 'jessey-id');
+  const h = sent.find(s => s.url === 'https://hooks.example/ghl').body;
+  for (const k of ['alertSubject', 'alertText', 'resultName', 'fitText', 'flagsText', 'answersText', 'utmText']) assert.equal(typeof h[k], 'string', k);
+  assert.match(h.alertText, /^Pat <pat@acme\.ca>/);
+  assert.match(h.fitText, /Google Ads: \d+%/);
+  assert.equal(h.utmText, 'utm_source: meta');
+  assert.ok(!JSON.stringify(h).includes('[object Object]'));
+});

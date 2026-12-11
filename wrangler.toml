@@ -24,6 +24,8 @@ NOTIFY_FROM = "quiz@navigator.ca"
 # LEAD_EMAIL_VIA = "postmark" forces the old path. Without GHL_TOKEN, or if GHL refuses a send, Postmark is used.
 FOLLOWUP_FROM = "Jessey Raybould <jesseyr@navigator.ca>"
 FOLLOWUP_REPLY_TO = "jesseyr@navigator.ca"
+# GHL user who owns new quiz contacts (Jessey Raybould), so lead replies notify her.
+GHL_ASSIGN_TO = "hIWtsXI24m2nxykL4YTR"
 # GHL calendar "Marketing Quiz Results Call" (15-minute duplicate of Website Strategy Call: Jessey, Zoom).
 BOOKING_URL = "https://api.leadconnectorhq.com/widget/bookings/nav-quiz-results"
 # Meta Pixel "Navigator MM" (same pixel as redesign.navigator.ca). Set to "" to switch it off.

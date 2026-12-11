@@ -3,7 +3,7 @@
 //
 // Turned on by the secret GHL_TOKEN (a Private Integration token for the Navigator Multimedia sub-account,
 // scopes: contacts.write, conversations/message.write). Without it, callers fall back to Postmark as before.
-// GHL_LOCATION_ID defaults to the Navigator Multimedia sub-account.
+// GHL_LOCATION_ID defaults to the Navigator Multimedia sub-account. GHL_ASSIGN_TO (a GHL user id) owns new funnel contacts.
 
 const API = 'https://services.leadconnectorhq.com';
 const DEFAULT_LOCATION = 'H25qam59Zz6P2dX7hkrs';
@@ -11,7 +11,10 @@ const DEFAULT_LOCATION = 'H25qam59Zz6P2dX7hkrs';
 export const ghlEnabled = env => !!env.GHL_TOKEN && env.LEAD_EMAIL_VIA !== 'postmark';
 
 // "Jessey Raybould <jesseyr@navigator.ca>" -> "jesseyr@navigator.ca"
-export const bareEmail = s => { const m = String(s || '').match(/<([^>]+)>/); return (m ? m[1] : String(s || '')).trim(); };
+export const bareEmail = s => {
+  const v = String(s || ''), a = v.lastIndexOf('<'), b = v.indexOf('>', a);
+  return (a >= 0 && b > a ? v.slice(a + 1, b) : v).trim();
+};
 
 async function call(env, fetchImpl, path, version, body) {
   const res = await fetchImpl(`${API}${path}`, {
@@ -38,6 +41,7 @@ export async function upsertContact(env, fetchImpl, { email, name, firstName, ph
     ...(website ? { website } : {}),
     ...(companyName ? { companyName } : {}),
     ...(tags?.length ? { tags } : {}),
+    ...(env.GHL_ASSIGN_TO ? { assignedTo: env.GHL_ASSIGN_TO } : {}),
     source: 'funnel worker',
   };
   const j = await call(env, fetchImpl, '/contacts/upsert', '2021-07-28', body);
