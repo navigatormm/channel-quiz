@@ -23,6 +23,22 @@ async function postmark(env, fetchImpl, msg) {
 const team = env => String(env.NOTIFY_TO || '').split(',').map(x => x.trim()).filter(Boolean);
 const urlFor = (env, id) => `${env.PUBLIC_ORIGIN || 'https://channel.navigator.ca'}/r/${id}`;
 
+// Text-only fields for the GHL webhook. alertText is the whole team alert, ready to drop into a workflow email
+// as {{inboundWebhookRequest.alertText}}; the others are the same pieces one by one.
+export function alertFields(env, row, r, answers) {
+  const { subject, text } = leadAlert(env, row, r, answers);
+  const utm = JSON.parse(row.utm || '{}');
+  return {
+    alertSubject: subject,
+    alertText: text,
+    resultName: CHANNELS[r.top].name,
+    fitText: r.ranked.map(k => `${CHANNELS[k].name}: ${r.fit[k]}%`).join('\n'),
+    flagsText: r.flags.map(f => FLAGS[f][0]).join('; '),
+    answersText: QUESTIONS.filter(q => answers[q.id]).map(q => `${q.q} ${q.options.find(o => o.id === answers[q.id])?.label || ''}`).join('\n'),
+    utmText: Object.entries(utm).map(([k, v]) => `${k}: ${v}`).join(', '),
+  };
+}
+
 export function leadAlert(env, row, r, answers) {
   const top3 = r.ranked.slice(0, 3).map(k => `${CHANNELS[k].name} ${r.fit[k]}%`).join(', ');
   const lines = [
@@ -189,6 +205,8 @@ export async function notify(env, row, r, answers, fetchImpl = fetch) {
       source: 'channel-quiz', id: row.id, url: urlFor(env, row.id), name: row.name, email: row.email, phone: row.phone, website: row.website,
       personal: !!row.personal, marketing_consent: true, result: r.top, second: r.second, fit: r.fit, flags: r.flags, hot: r.hot, answers,
       utm: JSON.parse(row.utm || '{}'), insight: quizInsight(r), funnelEmail: funnelEmailLog(sentLog),
+      // Plain-text versions for GHL email templates, which print lists and objects as "[object Object]".
+      ...alertFields(env, row, r, answers),
     };
     try {
       const res = await fetchImpl(env.NOTIFY_WEBHOOK, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
