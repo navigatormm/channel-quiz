@@ -83,7 +83,7 @@ export function resultEmail(env, row, r) {
     '',
     `Your full result, with a 90-day plan and what to watch out for: ${url}`,
     '',
-    'The quiz works from your answers alone. If you want a second opinion that looks at your website, your market and your numbers, book a free 15-minute strategy call:',
+    'The quiz works from your answers alone. If you want a second opinion that looks at your website, your market and your numbers, book a free 30-minute strategy call on Zoom:',
     env.CTA_URL,
     '',
     'Here\'s to your success!',
@@ -98,7 +98,7 @@ export function resultEmail(env, row, r) {
 <table role="presentation" style="border-collapse:collapse;margin:12px 0 16px">${r.ranked.map(k => `<tr><td style="padding:4px 14px 4px 0">${esc(CHANNELS[k].name)}</td><td style="padding:4px 0;font-weight:700">${r.fit[k]}%</td><td style="padding:4px 0 4px 10px;color:#5f5e5b">${fitLabel(r.fit[k])}</td></tr>`).join('')}</table>
 <p><a href="${esc(url)}" style="display:inline-block;background:#0A0A0A;color:#EFEEE8;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:999px">See your full result</a></p>
 <p>Your result page has a 90-day plan for ${esc(CHANNELS[r.top].name.toLowerCase())} and the trade-offs to watch for.</p>
-<p>The quiz works from your answers alone. If you'd like a second opinion that looks at your website, your market and your numbers, <a href="${esc(env.CTA_URL)}" style="color:#0A0A0A">book a free 15-minute strategy call</a>.</p>
+<p>The quiz works from your answers alone. If you'd like a second opinion that looks at your website, your market and your numbers, <a href="${esc(env.CTA_URL)}" style="color:#0A0A0A">book a free 30-minute strategy call on Zoom</a>.</p>
 <p>Here's to your success!<br>The Team at Navigator</p>
 <p style="font-size:12px;color:#5f5e5b">Navigator Multimedia, 460 Doyle Ave #201, Kelowna, BC V1Y 0C2, 250-862-9868. You're getting this because you asked for your quiz result at channel.navigator.ca and agreed to hear from us by email. Reply "unsubscribe" and we won't email you again.</p>
 </div>`;
@@ -116,7 +116,7 @@ export function quizInsight(r) {
   return `Based on your answers, ${MID[r.top]} is your strongest fit. ${reason || 'Your answers about who you sell to, what you sell and how soon you need customers all point there.'}`;
 }
 
-// Jessey's personal follow-up: "we found 3 actionable insights, here's the biggest one, let's book 15 minutes".
+// Jessey's personal follow-up: "we found 3 actionable insights, here's the biggest one, let's book a 30-minute Zoom call".
 // Insight #1 is quizInsight(); #2 and #3 are found by hand before the call. Sent from jessey@navigator.ca,
 // Reply-To and Bcc Jessey. FOLLOWUP_EMAIL = "off" stops it.
 export function followupEmail(env, row, r) {
@@ -131,16 +131,16 @@ export function followupEmail(env, row, r) {
       : 'Thanks for taking our quiz. We went through your answers and found 3 actionable insights.',
     'Here\'s the biggest one:',
     { strong: insight },
-    'I have two more I\'d love to walk you through. Let\'s jump on a quick 15-minute call and I\'ll show you both, plus what I\'d tackle first.',
+    'I have two more I\'d love to walk you through. Let\'s hop on a 30-minute Zoom video call and I\'ll show you both on screen, plus what I\'d tackle first.',
   ];
   const sig = ['Jessey Raybould, Digital Solutions Advisor', 'Navigator Multimedia · 250-862-9868 · navigator.ca', '#201 - 460 Doyle Ave, Kelowna, BC V1Y 0C2'];
   const why = 'You\'re receiving this because you took the quiz at channel.navigator.ca and agreed to hear from us by email. Not interested? Reply "unsubscribe" and we won\'t email you again.';
-  const text = [hi, '', ...paras.flatMap(p => [typeof p === 'string' ? p : p.strong, '']), `Book 15 minutes with me: ${booking}`, '', 'Jessey', '', ...sig, '', why].join('\n');
+  const text = [hi, '', ...paras.flatMap(p => [typeof p === 'string' ? p : p.strong, '']), `Book a 30-minute Zoom call with me: ${booking}`, '', 'Jessey', '', ...sig, '', why].join('\n');
   const P = 'margin:0 0 16px 0;';
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1C2E3A;max-width:560px">
 <p style="${P}">${esc(hi)}</p>
 ${paras.map(p => typeof p === 'string' ? `<p style="${P}">${esc(p)}</p>` : `<p style="${P}"><strong>${esc(p.strong)}</strong></p>`).join('\n')}
-<p style="${P}"><a href="${esc(booking)}" style="color:#4F90C6;font-weight:bold">Book 15 minutes with me</a></p>
+<p style="${P}"><a href="${esc(booking)}" style="color:#4F90C6;font-weight:bold">Book a 30-minute Zoom call with me</a></p>
 <p style="${P}">Jessey</p>
 <p style="${P}font-size:13px;color:#55636E">${sig.map(esc).join('<br>')}</p>
 <p style="margin:0;font-size:12px;color:#8A949B">${esc(why)}</p>
